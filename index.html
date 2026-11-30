@@ -1,0 +1,409 @@
+Here’s the full code. Copy it into a file named `index.html` and upload that file to your GitHub repository.
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#edf4fc">
+<title>TaskPlanner · Class task and grading manager</title>
+<style>
+:root{--ink:#1f2e42;--muted:#708096;--paper:#fff;--bg:#edf4fc;--line:#dce6f1;--blue:#2864a5;--pale:#e7f1fc;--red:#ac5849;--shadow:0 10px 35px #23476a0d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.shell{max-width:1120px;margin:auto;padding:30px 24px 70px}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:-.03em}
+.mark{display:grid;place-items:center;width:40px;height:40px;background:linear-gradient(145deg,#3e83c7,#1f568f);border-radius:12px;box-shadow:0 4px 9px #2864a533;overflow:hidden}
+.mark svg{width:27px;height:27px;display:block}
+.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:6px 11px;background:#f8fbff}
+.hero,.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.hero{padding:27px 30px;margin-bottom:20px}
+.eyebrow{color:var(--blue);font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
+.hero h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.055em;line-height:1.12;margin:8px 0}
+.hero p{margin:0;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.stat{padding:15px 18px;background:#f9fbfe;border:1px solid var(--line);border-radius:13px}
+.stat-label{font-size:11px;color:var(--muted);font-weight:650}
+.stat-number{font-size:25px;font-weight:750;letter-spacing:-.04em}
+.panel{overflow:hidden}
+.panel-head{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:15px}
+.panel-head h2{font-size:17px;margin:0}
+.panel-head p{font-size:12px;color:var(--muted);margin:3px 0 0}
+.toolbar{display:flex;gap:8px;align-items:center}
+.toolbar select,.field input,.field select,.task-form input,.search-box{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:white;color:var(--ink);outline:none}
+.field input:focus,.field select:focus,.toolbar select:focus,.grade-fields input:focus,.grade-fields textarea:focus{border-color:#77a4d5;box-shadow:0 0 0 3px #77a4d520}
+.button{border:0;border-radius:9px;padding:9px 13px;font-size:13px;font-weight:700}
+.primary{background:var(--blue);color:white}
+.primary:hover{background:#1e528b}
+.secondary{background:var(--pale);color:#285581}
+.ghost{background:transparent;color:#66758a;padding:7px}
+.danger{color:var(--red)}
+.form{display:none;padding:17px 22px;background:#f7faff;border-bottom:1px solid var(--line)}
+.form.open{display:block}
+.fields{display:grid;grid-template-columns:1.4fr .8fr auto;gap:10px;align-items:end}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;color:var(--muted);font-weight:700}
+.search-box{min-width:180px;max-width:240px}
+.task-form{display:none;margin:10px 0 12px;padding:12px;background:#f7faff;border:1px solid var(--line);border-radius:10px}
+.task-form.open{display:block}
+.task-form-fields{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.task-date-field{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:11px;font-weight:700}
+.task-date-field input{font:inherit;color:var(--ink);font-weight:400}
+.student-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px 22px}
+.student-card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.student-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:15px 16px;background:#f8fbff;border-bottom:1px solid var(--line)}
+.student-name{font-size:16px;font-weight:750;letter-spacing:-.02em}
+.student-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.grade-pill{white-space:nowrap;background:var(--pale);color:#285581;border-radius:99px;padding:5px 9px;font-size:11px;font-weight:750}
+.student-body{padding:14px 16px}
+.student-body h3{font-size:12px;margin:0 0 8px}
+.task-mini{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid #eff2f6}
+.task-mini input{margin-top:4px;accent-color:var(--blue)}
+.task-info{flex:1;min-width:0}
+.task-title{font-size:13px;font-weight:650}
+.task-title.done{text-decoration:line-through;color:#929ba7}
+.task-sub{font-size:10px;color:var(--muted)}
+.task-delete{border:0;background:transparent;color:#9a6570;font-size:17px;padding:0 5px}
+.empty-tasks{font-size:12px;color:var(--muted);padding:8px 0}
+.grade-form{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
+.grade-fields{display:grid;grid-template-columns:105px 1fr;gap:9px;align-items:end}
+.grade-fields input,.grade-fields textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 9px;background:white;color:var(--ink);font:inherit}
+.grade-fields textarea{min-height:38px;resize:vertical;font-size:12px}
+.grade-fields label{display:block;font-size:10px;color:var(--muted);font-weight:700;margin-bottom:4px}
+.remove-student{margin-top:10px}
+.foot{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.foot button{border:0;background:none;color:var(--blue);font-weight:700;font-size:11px}
+.empty{text-align:center;padding:45px 15px;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);margin-bottom:4px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:#203a59;color:white;padding:10px 15px;border-radius:9px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:700px){
+  .shell{padding:16px 12px 36px}
+  .hero{padding:22px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .panel-head{align-items:flex-start;flex-direction:column}
+  .toolbar{width:100%;justify-content:space-between;flex-wrap:wrap}
+  .search-box{max-width:none;width:100%}
+  .task-form-fields{grid-template-columns:1fr 1fr}
+  .task-form-fields input:first-child{grid-column:1/-1}
+  .fields{grid-template-columns:1fr 1fr}
+  .fields .field:first-child{grid-column:1/-1}
+  .student-grid{grid-template-columns:1fr;padding:13px}
+  .foot{padding:12px 15px}
+}
+@media print{
+  body{background:white}
+  .shell{max-width:none;padding:0}
+  .hero,.panel{box-shadow:none}
+  .button,.toolbar,.task-delete,.foot button,.form{display:none!important}
+  .student-grid{grid-template-columns:repeat(2,1fr);padding:12px}
+  .student-card{break-inside:avoid}
+  .grade-fields input,.grade-fields textarea{border:0;padding-left:0}
+  .panel-head{padding:12px 16px}
+}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="5" width="20" height="23" rx="4" fill="white"/>
+          <path d="M11 5.5V4.8A2.8 2.8 0 0 1 13.8 2h4.4A2.8 2.8 0 0 1 21 4.8v.7" stroke="#DCEBFA" stroke-width="2"/>
+          <path d="m10.5 14 1.8 1.8 3-3.4M17.5 14h4M10.5 21l1.8 1.8 3-3.4M17.5 21h4" stroke="#2864A5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span>TaskPlanner</span>
+    </div>
+    <span class="tag">Class task and grading manager</span>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">For teachers and students</div>
+    <h1>Class task manager</h1>
+    <p>Add each student, track their tasks and deadlines, and record a separate grade and feedback for every student.</p>
+  </section>
+
+  <section class="stats" aria-label="Class summary">
+    <div class="stat"><div class="stat-label">Students</div><div class="stat-number" id="studentCount">0</div></div>
+    <div class="stat"><div class="stat-label">Tasks</div><div class="stat-number" id="taskCount">0</div></div>
+    <div class="stat"><div class="stat-label">Completed</div><div class="stat-number" id="doneCount">0</div></div>
+    <div class="stat"><div class="stat-label">Overdue</div><div class="stat-number" id="overdueCount">0</div></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2>Class roster</h2><p id="subtitle">Student records are saved in this browser on this device.</p></div>
+      <div class="toolbar">
+        <input class="search-box" id="studentSearch" type="search" placeholder="Search student name…" aria-label="Search student name">
+        <select id="sortSelect" aria-label="Sort students">
+          <option value="name">Sort by name</option>
+          <option value="section">Sort by section</option>
+        </select>
+        <button class="button primary" id="addToggle">+ Add student</button>
+      </div>
+    </div>
+
+    <form class="form" id="studentForm">
+      <div class="fields">
+        <div class="field"><label for="newName">Student name</label><input id="newName" required maxlength="100" placeholder="Enter full name"></div>
+        <div class="field"><label for="newSection">Section</label><input id="newSection" maxlength="60" placeholder="Class / section"></div>
+        <button class="button primary" type="submit">Add student</button>
+      </div>
+    </form>
+
+    <div id="studentGrid" class="student-grid"></div>
+    <div class="foot"><span>Student records, tasks, grades, and feedback save in this browser.</span><button id="printButton">Print / Save class list as PDF</button></div>
+  </section>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+const KEY='taskplanner-class-v1';
+let students=[];
+
+try{
+  const saved=JSON.parse(localStorage.getItem(KEY));
+  if(Array.isArray(saved)){
+    students=saved;
+  }else{
+    const old=JSON.parse(localStorage.getItem('taskplanner-v1'))||JSON.parse(localStorage.getItem('project29-task-manager-v1'));
+    if(old&&(old.name||old.tasks?.length)){
+      students=[{id:Date.now(),name:old.name||'Student',section:old.section||'',tasks:old.tasks||[],grade:old.grade||'',feedback:old.feedback||''}];
+    }
+  }
+}catch{}
+
+const $=selector=>document.querySelector(selector);
+const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const today=()=>{
+  const date=new Date();
+  date.setMinutes(date.getMinutes()-date.getTimezoneOffset());
+  return date.toISOString().slice(0,10);
+};
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(students));}
+  catch{toast('Could not save. Browser storage may be full.');}
+}
+
+let toastTimer;
+function toast(message){
+  const el=$('#toast');
+  el.textContent=message;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+function dateLabel(date){
+  return date?new Date(date+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'No deadline';
+}
+
+function render(){
+  const allTasks=students.flatMap(student=>(student.tasks||[]).map(task=>({...task,student})));
+  $('#studentCount').textContent=students.length;
+  $('#taskCount').textContent=allTasks.length;
+  $('#doneCount').textContent=allTasks.filter(task=>task.done).length;
+  $('#overdueCount').textContent=allTasks.filter(task=>!task.done&&task.due&&task.due<today()).length;
+  $('#subtitle').textContent=`${students.length} student${students.length===1?'':'s'} · ${allTasks.length} task${allTasks.length===1?'':'s'} · saved on this device`;
+
+  const query=$('#studentSearch').value.trim().toLowerCase();
+  const matching=students.filter(student=>(student.name||'').toLowerCase().includes(query));
+  const ordered=[...matching].sort((a,b)=>$('#sortSelect').value==='section'?(a.section||'').localeCompare(b.section||'')||a.name.localeCompare(b.name):a.name.localeCompare(b.name));
+  const grid=$('#studentGrid');
+
+  if(!ordered.length){
+    grid.innerHTML=`<div class="empty" style="grid-column:1/-1">
+      <strong>${students.length?'No matching students':'No students added yet'}</strong>
+      ${students.length?'Try a different name.':'Add a student to start tracking tasks and grades.'}
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML=ordered.map(student=>{
+    const taskRows=(student.tasks||[]).map(task=>`
+      <div class="task-mini">
+        <input type="checkbox" data-action="toggle-task" data-student="${student.id}" data-id="${task.id}" aria-label="Mark ${esc(task.name)} complete" ${task.done?'checked':''}>
+        <div class="task-info">
+          <div class="task-title ${task.done?'done':''}">${esc(task.name)}</div>
+          <div class="task-sub">${esc(dateLabel(task.due))}${task.due&&!task.done&&task.due<today()?' · Overdue':''}</div>
+        </div>
+        <button class="task-delete" type="button" data-action="delete-task" data-student="${student.id}" data-id="${task.id}" aria-label="Delete task">×</button>
+      </div>
+    `).join('');
+
+    const score=student.grade!==''&&student.grade!=null?`${esc(student.grade)} / 100`:'Not graded';
+
+    return `
+      <article class="student-card">
+        <header class="student-head">
+          <div>
+            <div class="student-name">${esc(student.name)}</div>
+            <div class="student-meta">${esc(student.section||'No section')} · ${(student.tasks||[]).length} task${(student.tasks||[]).length===1?'':'s'}</div>
+          </div>
+          <span class="grade-pill">${score}</span>
+        </header>
+        <div class="student-body">
+          <h3>Tasks and deadlines</h3>
+          ${taskRows||'<div class="empty-tasks">No tasks added for this student yet.</div>'}
+          <button class="button secondary" type="button" data-action="show-task-form" data-student="${student.id}">+ Add task</button>
+          <form class="task-form" data-task-form="${student.id}" novalidate>
+            <div class="task-form-fields">
+              <input name="taskName" required maxlength="120" placeholder="Task name" aria-label="Task name">
+              <label class="task-date-field">Due date<input name="taskDue" type="date" aria-label="Due date"></label>
+              <button class="button primary" type="submit">Save task</button>
+            </div>
+          </form>
+          <div class="grade-form">
+            <h3>Grade and feedback</h3>
+            <div class="grade-fields">
+              <div>
+                <label for="grade-${student.id}">Score / 100</label>
+                <input id="grade-${student.id}" type="number" min="1" max="100" step="1" placeholder="1–100" value="${esc(student.grade??'')}" data-action="grade" data-student="${student.id}">
+              </div>
+              <div>
+                <label for="feedback-${student.id}">Feedback</label>
+                <textarea id="feedback-${student.id}" placeholder="Instructor comments…" data-action="feedback" data-student="${student.id}">${esc(student.feedback||'')}</textarea>
+              </div>
+            </div>
+          </div>
+          <button class="button ghost danger remove-student" type="button" data-action="delete-student" data-student="${student.id}">Remove student</button>
+        </div>
+      </article>`;
+  }).join('');
+}
+
+$('#addToggle').addEventListener('click',()=>{
+  $('#studentForm').classList.toggle('open');
+  if($('#studentForm').classList.contains('open'))$('#newName').focus();
+});
+
+$('#studentForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const name=$('#newName').value.trim();
+  if(!name)return;
+  students.push({
+    id:Date.now()+Math.floor(Math.random()*1000),
+    name,
+    section:$('#newSection').value.trim(),
+    tasks:[],
+    grade:'',
+    feedback:''
+  });
+  save();
+  event.target.reset();
+  $('#studentForm').classList.remove('open');
+  render();
+  toast('Student added');
+});
+
+$('#sortSelect').addEventListener('change',render);
+$('#studentSearch').addEventListener('input',render);
+
+$('#studentGrid').addEventListener('click',event=>{
+  const button=event.target.closest('[data-action]');
+  if(!button)return;
+  const student=students.find(item=>item.id===Number(button.dataset.student));
+  if(!student)return;
+
+  switch(button.dataset.action){
+    case 'show-task-form':{
+      const form=button.nextElementSibling;
+      form.classList.toggle('open');
+      if(form.classList.contains('open'))form.elements.taskName.focus();
+      break;
+    }
+    case 'delete-task':
+      student.tasks=student.tasks.filter(task=>task.id!==Number(button.dataset.id));
+      save();
+      render();
+      toast('Task removed');
+      break;
+    case 'delete-student':
+      if(confirm(`Remove ${student.name} and all their tasks and grading?`)){
+        students=students.filter(item=>item.id!==student.id);
+        save();
+        render();
+        toast('Student removed');
+      }
+      break;
+  }
+});
+
+$('#studentGrid').addEventListener('submit',event=>{
+  const form=event.target.closest('[data-task-form]');
+  if(!form)return;
+  event.preventDefault();
+
+  const student=students.find(item=>item.id===Number(form.dataset.taskForm));
+  if(!student)return;
+
+  const name=form.elements.taskName.value.trim();
+  const due=form.elements.taskDue.value;
+  if(!name){
+    form.elements.taskName.focus();
+    toast('Enter a task name first.');
+    return;
+  }
+
+  student.tasks.push({
+    id:Date.now()+Math.floor(Math.random()*1000),
+    name,
+    due,
+    done:false
+  });
+
+  save();
+  render();
+  toast('Task and deadline added');
+});
+
+$('#studentGrid').addEventListener('change',event=>{
+  if(event.target.dataset.action!=='toggle-task')return;
+
+  const student=students.find(item=>item.id===Number(event.target.dataset.student));
+  const task=student?.tasks.find(item=>item.id===Number(event.target.dataset.id));
+  if(task){
+    task.done=event.target.checked;
+    save();
+    render();
+  }
+});
+
+$('#studentGrid').addEventListener('input',event=>{
+  const student=students.find(item=>item.id===Number(event.target.dataset.student));
+  if(!student)return;
+
+  if(event.target.dataset.action==='grade'){
+    const value=event.target.value;
+    if(value!==''&&(Number(value)<1||Number(value)>100)){
+      event.target.setCustomValidity('Enter a grade from 1 to 100.');
+      event.target.reportValidity();
+      return;
+    }
+    event.target.setCustomValidity('');
+    student.grade=value;
+  }else if(event.target.dataset.action==='feedback'){
+    student.feedback=event.target.value;
+  }else{
+    return;
+  }
+
+  save();
+  const scroll=window.scrollY;
+  render();
+  window.scrollTo(0,scroll);
+});
+
+$('#printButton').addEventListener('click',()=>window.print());
+render();
+</script>
+</body>
+</html>
+```
